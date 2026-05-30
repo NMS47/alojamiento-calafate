@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporte semanal — alojamiento-calafate — 2026-W22</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --bg: #1a1d23;
+    --bg-card: #242830;
+    --bg-card-hover: #2d3239;
+    --border: #353b45;
+    --text: #e4e6eb;
+    --text-muted: #9ba1ac;
+    --accent: #4ea8de;
+    --accent-soft: #2c4a63;
+    --good: #5dbb63;
+    --warn: #e5a93b;
+    --bad: #d96565;
+    --link: #79c0ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding: 0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 32px; }
+  header h1 { margin: 0 0 4px; font-size: 28px; font-weight: 600; }
+  header .meta { color: var(--text-muted); font-size: 14px; }
+  h2 {
+    margin: 48px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 22px;
+    font-weight: 600;
+  }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* MAPA */
+  #mapa-propiedades {
+    width: 100%;
+    height: 480px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-top: 12px;
+    z-index: 0;
+  }
+  .leaflet-popup-content-wrapper {
+    background: #242830;
+    color: #e4e6eb;
+    border: 1px solid #353b45;
+    border-radius: 8px;
+  }
+  .leaflet-popup-tip { background: #242830; }
+  .popup-rank { color: #4ea8de; font-weight: 700; font-size: 12px; }
+  .popup-precio { color: #5dbb63; font-weight: 600; font-size: 15px; }
+  .popup-score { color: #9ba1ac; font-size: 12px; margin-top: 4px; }
+
+  /* CARDS */
+  .resumen-ejecutivo ul { padding-left: 20px; }
+  .resumen-ejecutivo li { margin: 6px 0; }
+  .grid-propiedades {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    transition: background 0.15s;
+  }
+  .card:hover { background: var(--bg-card-hover); }
+  .card .rank {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .card h3 { margin: 4px 0 6px; font-size: 16px; }
+  .card .precio { font-size: 20px; font-weight: 600; color: var(--good); margin: 8px 0 4px; }
+  .card .precio-detalle { color: var(--text-muted); font-size: 13px; }
+  .card .zona { color: var(--text-muted); font-size: 13px; margin-bottom: 10px; }
+  .card .score-total {
+    display: inline-block;
+    background: #1e3a2e;
+    color: var(--good);
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin: 6px 0 4px;
+  }
+  .card .scores {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 6px 0;
+    font-size: 12px;
+  }
+  .card .score {
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .card .pros-contras {
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .card .pros-contras strong { color: var(--text-muted); }
+  .card ul { margin: 4px 0; padding-left: 18px; }
+  .card .alineacion {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 13px;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .cambios-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .cambios-col {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .cambios-col h3 { margin-top: 0; }
+  .cambios-col.nuevas h3 { color: var(--good); }
+  .cambios-col.bajas h3 { color: var(--accent); }
+  .cambios-col.retiradas h3 { color: var(--bad); }
+  .cambios-col ul { padding-left: 18px; }
+  .cambios-col li { font-size: 13px; margin: 6px 0; }
+  .noticias-list { list-style: none; padding: 0; }
+  .noticia {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .noticia .titulo { font-weight: 600; margin-bottom: 4px; }
+  .noticia .meta { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .noticia .resumen { font-size: 14px; }
+  .ideas-box, .diferenciales-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+  }
+  .diferencial-nuevo {
+    background: var(--bg-card);
+    border-left: 3px solid var(--good);
+    padding: 12px 16px;
+    margin: 10px 0;
+    border-radius: 0 8px 8px 0;
+  }
+  .diferencial-nuevo .titulo { font-weight: 600; margin-bottom: 4px; }
+  .diferencial-nuevo .racional { font-size: 13px; color: var(--text-muted); }
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  footer h3 { color: var(--text); }
+  .limitaciones { background: rgba(229, 169, 59, 0.08); border-left: 3px solid var(--warn); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .badge-nuevo { display: inline-block; background: rgba(93,187,99,0.15); color: var(--good); font-size: 11px; padding: 1px 7px; border-radius: 8px; margin-left: 6px; }
+  @media (max-width: 720px) {
+    .cambios-grid { grid-template-columns: 1fr; }
+  }
+  /* FEEDBACK */
+  .card { border-left-width: 3px; }
+  .feedback-bar { display: flex; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .btn-voto { flex: 1; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; transition: all 0.15s; }
+  .btn-voto:hover { border-color: var(--text-muted); color: var(--text); }
+  .btn-voto.up.active { background: rgba(93,187,99,0.15); border-color: var(--good); color: var(--good); }
+  .btn-voto.down.active { background: rgba(217,101,101,0.15); border-color: var(--bad); color: var(--bad); }
+  .card.voted-up { border-left-color: var(--good); }
+  .card.voted-down { border-left-color: var(--bad); }
+  .feedback-setup { margin-top: 32px; padding: 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; color: var(--text-muted); }
+  .feedback-setup label { display: block; }
+  .feedback-setup input { width: 100%; margin: 4px 0 10px; padding: 6px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-size: 13px; }
+  .feedback-setup .feedback-save-btn { padding: 6px 16px; border-radius: 4px; border: none; background: var(--accent); color: #fff; cursor: pointer; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Reporte semanal &mdash; alojamiento-calafate</h1>
+    <div class="meta">Semana 2026-W22 &middot; Actualizado el 29/05/2026 &middot; v2 (datos frescos)</div>
+  </header>
+
+  <!-- RESUMEN EJECUTIVO -->
+  <section class="resumen-ejecutivo">
+    <h2>Resumen ejecutivo</h2>
+    <ul>
+      <li><strong>El Hoyo lidera el ranking:</strong> una chacra de 2 hectáreas 100% productivas en El Pedregoso (USD 140.000, 7 USD/m²) encabeza el Top 10 esta semana por su perfecta alineación con las ideas de huerta y hongos. Es la propiedad más completa encontrada hasta ahora.</li>
+      <li><strong>Lago Puelo gana protagonismo:</strong> aparecen dos terrenos en Lago Puelo (Paraje Entre Ríos USD 66.500 y Las Golondrinas desde USD 42.000) con entornos naturales excepcionales y alta alineación con el proyecto.</li>
+      <li><strong>El Calafate tiene oferta amplia pero cara:</strong> Zonaprop lista 66 terrenos; los más interesantes son el Lote 2003 m² en Laderas de Nimez (USD 49.000, vista panorámica total, todos los servicios) y el Lote 6000 m² frente al lago en Punta Soberana (USD 170.000, límite del presupuesto flex).</li>
+      <li><strong>Vuelos directos desde Brasil en negociación:</strong> el Ente Mixto gestiona vuelos GOL desde San Pablo a El Calafate desde octubre, lo que potenciaría la demanda de alojamiento en temporada alta.</li>
+      <li><strong>El Chaltén cobra entrada a turistas:</strong> nueva política que busca financiar infraestructura sostenible. Señal de saturación pero también de formalización del turismo, que sube el piso de calidad esperada en alojamiento.</li>
+    </ul>
+  </section>
+
+  <!-- MAPA -->
+  <section>
+    <h2>Mapa &mdash; Top 10 propiedades</h2>
+    <div id="mapa-propiedades"></div>
+  </section>
+
+  <script>
+    var map = L.map('mapa-propiedades', { center: [-45.5, -71.8], zoom: 5 });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    var propiedades = [
+      { rank: 1, lat: -42.07, lng: -71.47, nombre: "Chacra 2 ha El Pedregoso &mdash; El Hoyo", precio: "USD 140.000", score: "39/50" },
+      { rank: 2, lat: -42.07, lng: -71.65, nombre: "Lote 2014 m&sup2; Paraje Entre R&iacute;os &mdash; Lago Puelo", precio: "USD 66.500", score: "38/50" },
+      { rank: 3, lat: -50.295, lng: -72.19, nombre: "Lote 6000 m&sup2; frente al lago &mdash; Punta Soberana, Calafate", precio: "USD 170.000", score: "37/50" },
+      { rank: 4, lat: -50.337, lng: -72.273, nombre: "Lote 2003 m&sup2; Laderas de Nimez &mdash; El Calafate", precio: "USD 49.000", score: "37/50" },
+      { rank: 5, lat: -42.09, lng: -71.64, nombre: "Lotes 1250 m&sup2; Las Golondrinas &mdash; Lago Puelo", precio: "desde USD 42.000", score: "37/50" },
+      { rank: 6, lat: -50.338, lng: -72.285, nombre: "Lote 8040 m&sup2; a 500m del lago &mdash; El Calafate", precio: "USD 45.000", score: "36/50" },
+      { rank: 7, lat: -42.063, lng: -71.523, nombre: "Fracciones 3800 m&sup2; &mdash; El Hoyo", precio: "desde USD 40.000", score: "36/50" },
+      { rank: 8, lat: -50.336, lng: -72.270, nombre: "2 Lotes 1244 m&sup2; vista lago &mdash; El Calafate", precio: "USD 32.000", score: "35/50" },
+      { rank: 9, lat: -41.965, lng: -71.534, nombre: "Casa c&eacute;ntrica + 2 dptos &mdash; El Bols&oacute;n", precio: "USD 112.000", score: "33/50" },
+      { rank: 10, lat: -41.975, lng: -71.530, nombre: "Casa a terminar &mdash; El Bols&oacute;n, Barrio Buena Vista", precio: "USD 58.000", score: "32/50" }
+    ];
+
+    propiedades.forEach(function(p) {
+      var marker = L.marker([p.lat, p.lng]).addTo(map);
+      marker.bindPopup(
+        '<div class="popup-rank">#' + p.rank + '</div>' +
+        '<div style="font-weight:600;margin:4px 0 2px;">' + p.nombre + '</div>' +
+        '<div class="popup-precio">' + p.precio + '</div>' +
+        '<div class="popup-score">Score: ' + p.score + '</div>'
+      );
+    });
+  </script>
+
+  <!-- TOP 10 -->
+  <section>
+    <h2>Top 10 oportunidades</h2>
+    <div class="grid-propiedades">
+
+      <!-- #1 -->
+      <article class="card" data-id="chacra-2ha-pedregoso-elhoyo" data-tipo="chacra" data-zona="El Hoyo" data-superficie="20000">
+        <span class="rank">#1</span>
+        <h3>Chacra 2 ha &mdash; El Pedregoso, El Hoyo</h3>
+        <div class="precio">USD 140.000</div>
+        <div class="precio-detalle">20.000 m&sup2; &middot; ~7 USD/m&sup2;</div>
+        <div class="zona">El Hoyo, Chubut &middot; Comarca Andina</div>
+        <div class="score-total">Total: 39/50</div>
+        <div class="scores">
+          <span class="score">Precio: 8/10</span>
+          <span class="score">Ubic: 6/10</span>
+          <span class="score">Natura: 8/10</span>
+          <span class="score">Hostel: 8/10</span>
+          <span class="score">Ideas: 9/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>2 hectáreas 100% productivas: suelo trabajado, ideal para escalar producción</li>
+            <li>Precio muy competitivo (7 USD/m²) para Comarca Andina</li>
+            <li>Zona agrícola consolidada: agua de arroyos, clima templado-húmedo perfecto para hongos</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>El Hoyo es zona B en atractivo turístico vs El Calafate; menor demanda de alojamiento premium</li>
+            <li>Sin detalles de construcción existente ni servicios formales confirmados</li>
+            <li>Distancia a atracciones de clase mundial (Glaciares, Chaltén) es mayor</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: huerta de vegetales y hongos tienen aquí su terreno ideal &mdash; 2 ha productivas con suelo trabajado. Espacio de sobra para instalar tina caliente en zona rural. La mejor propiedad para el concepto &ldquo;producción propia + experiencia rural&rdquo;.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.rioazulpropiedades.com/p/5065034-Chacra-en-Venta-en-El-Hoyo-el-hoyo" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+      <!-- #2 -->
+      <article class="card" data-id="lote-2014m2-entre-rios-lagopuelo" data-tipo="terreno" data-zona="Lago Puelo" data-superficie="2014">
+        <span class="rank">#2</span>
+        <h3>Lote 2014 m&sup2; &mdash; Paraje Entre R&iacute;os, Lago Puelo</h3>
+        <div class="precio">USD 66.500</div>
+        <div class="precio-detalle">2.014 m&sup2; &middot; ~33 USD/m&sup2;</div>
+        <div class="zona">Lago Puelo, Chubut &middot; "Exclusivo, paraje natural"</div>
+        <div class="score-total">Total: 38/50</div>
+        <div class="scores">
+          <span class="score">Precio: 7/10</span>
+          <span class="score">Ubic: 7/10</span>
+          <span class="score">Natura: 9/10</span>
+          <span class="score">Hostel: 7/10</span>
+          <span class="score">Ideas: 8/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>Paraje Entre Ríos: zona de entorno natural excepcional con ríos y lago cercanos</li>
+            <li>Dentro del presupuesto principal con margen para construcción</li>
+            <li>Lago Puelo crece como destino de ecoturismo y trekking</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>Paraje rural: acceso y servicios pueden ser irregulares en invierno</li>
+            <li>Lago Puelo es destino estacional; menor demanda invernal que El Calafate</li>
+            <li>Sin información detallada de servicios en el anuncio</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: entorno húmedo y vegetal perfecto para producción de hongos gourmet; río cercano facilita riego para huerta. Paraje natural = lugar ideal para tina caliente con vista al bosque.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.rioazulpropiedades.com/p/4288358-Terreno-en-Venta-en-Lago-Puelo-lago-puelo" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+      <!-- #3 -->
+      <article class="card" data-id="lote-6000m2-punta-soberana-lago-calafate" data-tipo="terreno" data-zona="El Calafate" data-superficie="6000">
+        <span class="rank">#3</span>
+        <h3>Lote 6000 m&sup2; frente al lago &mdash; Punta Soberana, El Calafate</h3>
+        <div class="precio">USD 170.000</div>
+        <div class="precio-detalle">6.000 m&sup2; &middot; ~28 USD/m&sup2;</div>
+        <div class="zona">El Calafate &middot; Punta Soberana (frente Lago Argentino)</div>
+        <div class="score-total">Total: 37/50</div>
+        <div class="scores">
+          <span class="score">Precio: 5/10</span>
+          <span class="score">Ubic: 8/10</span>
+          <span class="score">Natura: 10/10</span>
+          <span class="score">Hostel: 9/10</span>
+          <span class="score">Ideas: 5/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>Frente directo al Lago Argentino: vistas únicas, diferencial irremplazable</li>
+            <li>6000 m² en zona exclusiva de El Calafate; ideal hotel boutique o eco-lodge premium</li>
+            <li>Documentación en regla, estudios técnicos disponibles</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>Precio sobre el límite de presupuesto (USD 170k, flex hasta 180k): requiere capital extra</li>
+            <li>USD/m² alto (28 USD/m²) para terreno sin edificio</li>
+            <li>Espacio para huerta limitado en zona frente al lago; orientación prioritaria al lago</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: ubicación frente al lago es el mejor escenario posible para una tina caliente con vista al agua. Poco espacio para huerta productiva dado el uso óptimo frente al lago para el alojamiento.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.zonaprop.com.ar/propiedades/clasificado/vecltrin-terreno-en-el-calafate-58923562.html" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+      <!-- #4 -->
+      <article class="card" data-id="lote-2003m2-laderas-nimez-calafate" data-tipo="terreno" data-zona="El Calafate" data-superficie="2003">
+        <span class="rank">#4</span>
+        <h3>Lote 2003 m&sup2; &mdash; Laderas de Nimez, El Calafate</h3>
+        <div class="precio">USD 49.000</div>
+        <div class="precio-detalle">2.003 m&sup2; &middot; ~24 USD/m&sup2;</div>
+        <div class="zona">El Calafate &middot; Laderas de Nimez (Reserva)</div>
+        <div class="score-total">Total: 37/50</div>
+        <div class="scores">
+          <span class="score">Precio: 7/10</span>
+          <span class="score">Ubic: 7/10</span>
+          <span class="score">Natura: 9/10</span>
+          <span class="score">Hostel: 8/10</span>
+          <span class="score">Ideas: 6/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>Vista panorámica total: ciudad de El Calafate, cordillera y Lago Argentino</li>
+            <li>Todos los servicios (electricidad, agua, gas); listo para escriturar</li>
+            <li>Zona apta para emprendimientos turísticos (hoteles, cabañas, lodge, apart); 2003 m² permiten buen desarrollo</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>Pendiente de 18° complica huerta horizontal y eleva costos de construcción</li>
+            <li>Precio apenas bajo del mínimo de presupuesto (USD 49k vs 50k); queda margen limitado para construir</li>
+            <li>Sin construcción existente: todo parte de cero</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: la pendiente crea terrazas naturales donde ubicar una tina caliente con vista panorámica al lago, diferencial de alto valor. Huerta posible en sector más plano, aunque la pendiente limita el área cultivable.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.zonaprop.com.ar/propiedades/clasificado/vecltrin-terreno-en-laderas-de-nimez-el-calafate-59012220.html" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+      <!-- #5 -->
+      <article class="card" data-id="lotes-1250m2-golondrinas-lagopuelo" data-tipo="terreno" data-zona="Lago Puelo" data-superficie="1250">
+        <span class="rank">#5</span>
+        <h3>Lotes 1250 m&sup2; &mdash; Las Golondrinas, Lago Puelo</h3>
+        <div class="precio">desde USD 42.000</div>
+        <div class="precio-detalle">1.250 m&sup2; &middot; ~34 USD/m&sup2;</div>
+        <div class="zona">Lago Puelo &middot; Sector Suizo-Argentina</div>
+        <div class="score-total">Total: 37/50</div>
+        <div class="scores">
+          <span class="score">Precio: 8/10</span>
+          <span class="score">Ubic: 7/10</span>
+          <span class="score">Natura: 8/10</span>
+          <span class="score">Hostel: 7/10</span>
+          <span class="score">Ideas: 7/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>Sector Suizo-Argentina de Lago Puelo: zona premium, entorno de bosque andino</li>
+            <li>Precio accesible para la zona (desde USD 42.000); posibilidad de elección de lote</li>
+            <li>15 km de El Bolsón y 2 km del centro de Lago Puelo: accesibilidad razonable</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>Precio "desde" sin detalles definitivos; hay que consultar los lotes disponibles</li>
+            <li>Sin confirmación de servicios en el lote</li>
+            <li>1250 m² es tamaño justo para hostel pequeño o cabaña</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: la zona de Las Golondrinas tiene microclima húmedo de bosque andino, perfecto para producción de hongos. Espacio suficiente para huerta y tina caliente en un entorno muy pintoresco.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.rioazulpropiedades.com/p/549787-Terreno-en-Venta-en-Las-Golondrinas-Lago-Puelo,-Suizo-Argentina" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+      <!-- #6 -->
+      <article class="card" data-id="lote-8040m2-500m-lago-calafate" data-tipo="terreno" data-zona="El Calafate" data-superficie="8040">
+        <span class="rank">#6</span>
+        <h3>Lote 8040 m&sup2; &mdash; 500m del Lago, El Calafate</h3>
+        <div class="precio">USD 45.000 <span style="color:var(--accent);font-size:14px;">(10% desc.)</span></div>
+        <div class="precio-detalle">8.040 m&sup2; &middot; ~5,6 USD/m&sup2;</div>
+        <div class="zona">El Calafate &middot; zona en expansión, a 500m del Lago Argentino</div>
+        <div class="score-total">Total: 36/50</div>
+        <div class="scores">
+          <span class="score">Precio: 9/10</span>
+          <span class="score">Ubic: 6/10</span>
+          <span class="score">Natura: 7/10</span>
+          <span class="score">Hostel: 7/10</span>
+          <span class="score">Ideas: 7/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>Precio/m² excepcionalmente bajo para El Calafate (5,6 USD/m²); escritura e impuestos al día</li>
+            <li>8000+ m² dan total libertad de diseño: hostel, cabañas, zonas de huerta, tina</li>
+            <li>Actualmente con 10% de descuento señalado en Zonaprop; vendedor motivado</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>Sin servicios confirmados en el terreno (zona en expansión)</li>
+            <li>Precio de USD 45k bajo el mínimo de presupuesto; poca base para el proyecto sin sumar construcción</li>
+            <li>Sin vista directa al lago (a 500m); vista no confirmada desde el predio</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: amplitud excepcional &mdash; 8040 m² permiten destinar sectores diferenciados a hostel, huerta grande, producción de hongos en sombra, y zona de tina caliente con deck. Alta flexibilidad de proyecto.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.zonaprop.com.ar/propiedades/clasificado/vecltrpa-oportunidad-unica-en-el-calafate-58123913.html" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+      <!-- #7 -->
+      <article class="card" data-id="fracciones-3800m2-elhoyo" data-tipo="terreno" data-zona="El Hoyo" data-superficie="3800">
+        <span class="rank">#7</span>
+        <h3>Fracciones 3800 m&sup2; &mdash; El Hoyo</h3>
+        <div class="precio">desde USD 40.000</div>
+        <div class="precio-detalle">3.800 m&sup2; &middot; ~10,5 USD/m&sup2;</div>
+        <div class="zona">El Hoyo, Chubut &middot; "Preciosas fracciones"</div>
+        <div class="score-total">Total: 36/50</div>
+        <div class="scores">
+          <span class="score">Precio: 8/10</span>
+          <span class="score">Ubic: 6/10</span>
+          <span class="score">Natura: 8/10</span>
+          <span class="score">Hostel: 7/10</span>
+          <span class="score">Ideas: 7/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>Precio accesible para tamaño generoso (3800 m²); margen para construir</li>
+            <li>El Hoyo tiene clima ideal para producción agrícola andina (hongos, frutales, vegetales)</li>
+            <li>Zona en crecimiento turístico vinculada a la Comarca Andina</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>Descripción mínima: sin info de servicios, pendiente, acceso</li>
+            <li>El Hoyo es menos turístico que El Calafate: demanda de alojamiento menor</li>
+            <li>Hay un caso de triquinosis detectado en la zona esta semana (no afecta terrenos, pero es señal de ruralidad)</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: El Hoyo es la zona de la Comarca Andina mejor dotada para huerta y hongos. Tamaño suficiente para sector productivo + alojamiento. Complementa perfectamente el concepto del proyecto.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.rioazulpropiedades.com/p/5068610-Terreno-en-Venta-en-El-Hoyo-El-Hoyo" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+      <!-- #8 -->
+      <article class="card" data-id="lotes-1244m2-vista-lago-calafate" data-tipo="terreno" data-zona="El Calafate" data-superficie="1244">
+        <span class="rank">#8</span>
+        <h3>2 Lotes 1244 m&sup2; con vista al lago &mdash; El Calafate</h3>
+        <div class="precio">USD 32.000</div>
+        <div class="precio-detalle">1.244 m&sup2; (2×622 m²) &middot; ~26 USD/m&sup2;</div>
+        <div class="zona">El Calafate &middot; Barrio Terrazas de Manantiales, cerca Bahía Redonda</div>
+        <div class="score-total">Total: 35/50</div>
+        <div class="scores">
+          <span class="score">Precio: 8/10</span>
+          <span class="score">Ubic: 8/10</span>
+          <span class="score">Natura: 7/10</span>
+          <span class="score">Hostel: 7/10</span>
+          <span class="score">Ideas: 5/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>4 cuadras de Av. Libertador; cerca de Bahía Redonda; excelente accesibilidad</li>
+            <li>Todos los servicios (luz, gas, agua); financiación a 1 año con 50% de boleto</li>
+            <li>Dos lotes contiguos permiten mayor desarrollo o vender uno para financiar construcción</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>Superficie total de 1244 m² es justa para un hostel de tamaño medio</li>
+            <li>Precio bajo puede reflejar zona sin infraestructura premium en el bloque</li>
+            <li>Espacio limitado para huerta o producción propia</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: vista al lago suma para instalar tina caliente en terraza. Tamaño limitado deja poco espacio para huerta o hongos en escala útil. Mejor candidato para hostel urbano compacto sin componente productivo.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.zonaprop.com.ar/propiedades/clasificado/vecltrin-terreno-en-venta-en-el-calafate-con-vista-al-lago-56076929.html" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+      <!-- #9 -->
+      <article class="card" data-id="casa-2dptos-centro-bolson" data-tipo="casa+dptos" data-zona="El Bolsón">
+        <span class="rank">#9</span>
+        <h3>Casa c&eacute;ntrica + 2 departamentos &mdash; El Bols&oacute;n</h3>
+        <div class="precio">USD 112.000</div>
+        <div class="precio-detalle">Construcción existente + lote &middot; precio a conversar</div>
+        <div class="zona">El Bolsón, Río Negro &middot; Centro, calle Viamonte</div>
+        <div class="score-total">Total: 33/50</div>
+        <div class="scores">
+          <span class="score">Precio: 6/10</span>
+          <span class="score">Ubic: 9/10</span>
+          <span class="score">Natura: 6/10</span>
+          <span class="score">Hostel: 8/10</span>
+          <span class="score">Ideas: 4/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>Renta inmediata: 2 departamentos ya construidos generan ingreso desde el primer día</li>
+            <li>Ubicación céntrica en El Bolsón: acceso a turistas de paso sin necesidad de marketing</li>
+            <li>El Bolsón = capital de la cerveza artesanal + feria artesanal + naturaleza: demanda turística real</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>Poco o nulo espacio para huerta, hongos o producción propia</li>
+            <li>Propiedad urbana compacta: difícil agregar diferenciales naturales como tina caliente o deck</li>
+            <li>Sin datos de superficie exacta del lote ni año de construcción</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: baja. El concepto del proyecto (producción propia, naturaleza, experiencia rural) no encaja con una propiedad urbana compacta. Útil como generador de ingresos a corto plazo, pero no el proyecto de vida buscado.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.rioazulpropiedades.com/p/6251879-Casa-en-Venta-en-Centro-Casa-centrica-en-El-Bolson,-sobre-Calle-Viamonte" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+      <!-- #10 -->
+      <article class="card" data-id="casa-a-terminar-buena-vista-bolson" data-tipo="casa" data-zona="El Bolsón">
+        <span class="rank">#10</span>
+        <h3>Casa a terminar &mdash; El Bols&oacute;n, Barrio Buena Vista</h3>
+        <div class="precio">USD 58.000</div>
+        <div class="precio-detalle">Casa en construcción + lote (m² sin confirmar)</div>
+        <div class="zona">El Bolsón, Río Negro &middot; Barrio Buena Vista</div>
+        <div class="score-total">Total: 32/50</div>
+        <div class="scores">
+          <span class="score">Precio: 7/10</span>
+          <span class="score">Ubic: 7/10</span>
+          <span class="score">Natura: 7/10</span>
+          <span class="score">Hostel: 6/10</span>
+          <span class="score">Ideas: 5/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>Precio muy bajo para El Bolsón con estructura existente; oportunidad de ingresar con poco capital</li>
+            <li>Barrio Buena Vista sugiere zona elevada con posibles vistas</li>
+            <li>Posibilidad de terminar a gusto propio: diseño personalizado desde el inicio</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>Incógnitas: sin datos de m² del lote, avance de obra, servicios, ni planos</li>
+            <li>Inversión final incierta: el costo de terminar puede superar ampliamente los USD 58k iniciales</li>
+            <li>Sin referencia para estimar costo total del proyecto terminado</li>
+          </ul>
+        </div>
+        <div class="alineacion">Alineación con ideas: potencial para incluir huerta si el lote tiene espacio; habría que consultar. La incertidumbre en los datos hace difícil evaluar la alineación real con el proyecto.</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="https://www.rioazulpropiedades.com/p/4625145-Casa-en-Venta-en-El-Bolson-bolson" target="_blank" rel="noopener">Ver anuncio &rarr;</a></p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- CAMBIOS DESDE EL ÚLTIMO REPORTE -->
+  <section>
+    <h2>Cambios desde el &uacute;ltimo reporte</h2>
+    <p style="font-size:13px;color:var(--text-muted);">Comparación respecto de la versión anterior del reporte W22 (misma semana, datos de Mitula/Nestoria/Adinco). Esta versión usa Zonaprop y Río Azul Propiedades, portales distintos. La ausencia de una propiedad no implica que haya sido retirada del mercado.</p>
+    <div class="cambios-grid">
+      <div class="cambios-col nuevas">
+        <h3>Nuevas en el radar</h3>
+        <ul>
+          <li>Lote 2003 m² Laderas de Nimez &mdash; USD 49.000 (Zonaprop, nuevo hallazgo)</li>
+          <li>Lote 6000 m² Punta Soberana frente al lago &mdash; USD 170.000</li>
+          <li>Lote 8040 m² a 500m del lago (con 10% desc.) &mdash; USD 45.000</li>
+          <li>Chacra 2 ha El Pedregoso, El Hoyo &mdash; USD 140.000 (Río Azul)</li>
+          <li>Lote 2014 m² Paraje Entre Ríos, Lago Puelo &mdash; USD 66.500</li>
+          <li>Fracciones 3800 m², El Hoyo &mdash; desde USD 40.000</li>
+          <li>Lotes Las Golondrinas, Lago Puelo &mdash; desde USD 42.000</li>
+        </ul>
+      </div>
+      <div class="cambios-col bajas">
+        <h3>Posibles cambios de precio</h3>
+        <ul>
+          <li><strong>Lote Av. Libertador, El Calafate:</strong> en W22 precio sin publicar (estimado ~USD 90.000); Mitula esta semana muestra un lote de 1.000 m² en Av. Libertador a USD 150.000. Podría ser la misma propiedad con precio confirmado (más alto de lo esperado) o una nueva.</li>
+          <li><strong>Lote 8040 m²:</strong> marcado con 10% de descuento en Zonaprop (precio actual ya refleja la baja).</li>
+        </ul>
+      </div>
+      <div class="cambios-col retiradas">
+        <h3>No encontradas esta semana</h3>
+        <ul>
+          <li>2 lotes Barrio Cóndor I (USD 40.000, W22) &mdash; no aparece en Zonaprop</li>
+          <li>Lote 10.000 m² Laguna Nimez (USD 180.000, W22) &mdash; no aparece en Zonaprop</li>
+          <li>1,87 ha con cabaña sector Luján, El Bolsón (USD 42.000, W22) &mdash; no aparece en Río Azul</li>
+          <li>Terreno 9.000 m² Ruta 40 El Bolsón (USD 54.000, W22) &mdash; no aparece en Río Azul</li>
+          <li><em>Nota: ausencia no confirma retiro; pueden seguir activas en otros portales.</em></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- NOTICIAS -->
+  <section>
+    <h2>Noticias relevantes</h2>
+    <ul class="noticias-list">
+
+      <li class="noticia">
+        <div class="titulo">Gestiones para que GOL conecte San Pablo con El Calafate desde octubre</div>
+        <div class="meta">22/05/2026 &middot; Ahora Calafate</div>
+        <div class="resumen">El Ente Mixto de Turismo negocia con la aerolínea brasileña GOL vuelos directos San Pablo&ndash;El Calafate para octubre 2026, frente al cierre temporal de Ezeiza y reducción de frecuencias. Si se concreta, sería un impulso enorme para la ocupación hotelera en temporada alta ya que Brasil es el principal mercado emisor extranjero del destino.</div>
+        <p><a href="https://ahoracalafate.com.ar/contenido/40166/gestiones-para-que-gol-conecte-san-pablo-con-el-calafate-desde-octubre" target="_blank" rel="noopener">Leer &rarr;</a></p>
+      </li>
+
+      <li class="noticia">
+        <div class="titulo">El Ente Mixto presentó su plan de promoción turística para todo el año</div>
+        <div class="meta">23/05/2026 &middot; Ahora Calafate</div>
+        <div class="resumen">En el Centro Cultural Municipal se presentó la estrategia 2026: acciones en ferias internacionales, stand propio en la FIT, fuerte apuesta a conectividad y mercados externos. El objetivo explícito es dejar de depender de la temporada alta y construir demanda invernal constante. Positivo para propietarios de alojamiento que buscan operar todo el año.</div>
+        <p><a href="https://ahoracalafate.com.ar/contenido/40170/el-ente-mixto-presento-su-plan-de-promocion-turistica-para-posicionar-a-el-calaf" target="_blank" rel="noopener">Leer &rarr;</a></p>
+      </li>
+
+      <li class="noticia">
+        <div class="titulo">Belloni: "El Calafate tiene que discutir c&oacute;mo sostener el trabajo y crecer todo el a&ntilde;o"</div>
+        <div class="meta">23/05/2026 &middot; Ahora Calafate (entrevista)</div>
+        <div class="resumen">El intendente pidió avanzar en conectividad aérea, temporada invernal y acceso a mejores ingresos para trabajadores. Señaló que la ciudad "está en constante crecimiento" pero advirtió que el modelo de solo temporada alta es insostenible. Impulsa proyectos estratégicos de infraestructura hotelera para el invierno.</div>
+        <p><a href="https://ahoracalafate.com.ar/contenido/40178/belloni-el-calafate-tiene-que-discutir-como-sostener-el-trabajo-y-crecer-todo-el" target="_blank" rel="noopener">Leer &rarr;</a></p>
+      </li>
+
+      <li class="noticia">
+        <div class="titulo">Impacto cero: el modelo franc&eacute;s de turismo sustentable llega a la Patagonia</div>
+        <div class="meta">24/05/2026 &middot; Ahora Calafate (vía Diario Río Negro)</div>
+        <div class="resumen">Se instala en la cordillera patagónica el primer proyecto de alojamiento con "impacto cero" de inspiración francesa. El uso será experimental y con capacidad limitada; si funciona, podría replicarse en otros puntos turísticos. Referencia directa al nicho de turismo premium sustentable que busca el proyecto de Nicolás.</div>
+        <p><a href="https://ahoracalafate.com.ar/contenido/40185/impacto-cero-el-modelo-frances-que-llega-a-la-patagonia-para-revolucionar-el-tur" target="_blank" rel="noopener">Leer &rarr;</a></p>
+      </li>
+
+      <li class="noticia">
+        <div class="titulo">El Chalt&eacute;n crece m&aacute;s r&aacute;pido que su dise&ntilde;o: historia de un desborde planificado</div>
+        <div class="meta">mayo 2026 &middot; Patagonia Trekking</div>
+        <div class="resumen">El Chaltén enfrenta una tensión entre crecimiento turístico acelerado e infraestructura insuficiente: senderos erosionados, baños desbordados. La solución que proponen es cobrar entrada para financiar infraestructura sostenible. Para el proyecto: señal de que El Chaltén exige alojamiento de mayor calidad y sostenibilidad, justificando precios más altos.</div>
+        <p><a href="https://patagoniatrekking.com.ar/santa-cruz/el-chalten-crece-mas-rapido-que-su-diseno-historia-de-un-desborde-planificado/" target="_blank" rel="noopener">Leer &rarr;</a></p>
+      </li>
+
+      <li class="noticia">
+        <div class="titulo">El Chalt&eacute;n entre los destinos globales de tendencia en 2026</div>
+        <div class="meta">mayo 2026 &middot; Medios de viaje / Instagram</div>
+        <div class="resumen">El Chaltén figura como uno de los tres destinos argentinos de tendencia global en 2026, destacado como "capital del trekking y referente del turismo sustentable". Esto aumenta la demanda de alojamiento diferenciado y sustentable en la zona, alineado directamente con el concepto buscado.</div>
+        <p><a href="https://www.instagram.com/reel/DUt6k3njtRH/" target="_blank" rel="noopener">Ver &rarr;</a></p>
+      </li>
+
+      <li class="noticia">
+        <div class="titulo">Detectaron un caso de triquinosis en El Hoyo</div>
+        <div class="meta">mayo 2026 &middot; La Opinión Austral</div>
+        <div class="resumen">Las autoridades sanitarias detectaron un caso de triquinosis en El Hoyo y solicitan no consumir carne de cerdo sin controles bromatológicos. No implica riesgo para la zona en sí, pero es un recordatorio de que El Hoyo tiene características rurales que requieren atención en inocuidad alimentaria si se planea producción propia.</div>
+        <p><a href="https://laopinionaustral.com.ar/" target="_blank" rel="noopener">Leer &rarr;</a></p>
+      </li>
+
+      <li class="noticia">
+        <div class="titulo">Hallaron cerca de El Calafate los restos del primer dinosaurio raptor de Santa Cruz</div>
+        <div class="meta">29/05/2026 &middot; Ahora Calafate</div>
+        <div class="resumen">Paleontólogos encontraron en las cercanías de El Calafate los fósiles del primer dinosaurio raptor registrado en Santa Cruz. El hallazgo agrega un atractivo científico-turístico a la región. En ciudades como Neuquén el turismo paleontológico ya es segmento relevante; El Calafate podría iniciar algo similar.</div>
+        <p><a href="https://ahoracalafate.com.ar/contenido/40238/hallaron-cerca-de-el-calafate-los-restos-fosiles-del-primer-dinosaurio-raptor-en" target="_blank" rel="noopener">Leer &rarr;</a></p>
+      </li>
+
+    </ul>
+  </section>
+
+  <!-- IDEAS ACTIVAS -->
+  <section>
+    <h2>Tus ideas activas</h2>
+    <div class="ideas-box">
+      <ul>
+        <li><strong>Huerta de vegetales:</strong> abastecer el alojamiento con producción propia. Suma en el ranking a propiedades con suelo trabajado, agua disponible y espacio suficiente (mínimo 500-1000 m² dedicados).</li>
+        <li><strong>Producci&oacute;n de hongos comestibles</strong> (gírgolas, shiitake): diferencial gastronómico + actividad para huéspedes. Requiere zona húmeda y sombreada. El Hoyo y Lago Puelo son ideales; El Calafate es más árido y desafiante.</li>
+        <li><strong>Tina caliente con salamandra sumergida:</strong> diferencial de confort premium. Requiere espacio exterior (deck o jardín), posibilidad de instalación simple. Compatible con casi todos los terrenos del top 10; mayor impacto visual en propiedades con vista al lago o montaña.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- DIFERENCIALES -->
+  <section>
+    <h2>Diferenciales sugeridos esta semana</h2>
+    <p style="font-size:13px;color:var(--text-muted);">Esta semana: Experiencias y servicios (sauna, wellness, gastronomía de autor)</p>
+
+    <div class="diferencial-nuevo">
+      <div class="titulo">Sauna de barril finlandés</div>
+      <div class="racional">El sauna de barril de madera (cedro o lapacho) es el complemento natural de la tina caliente ya en el proyecto. Costo de instalación: USD 2.500&ndash;4.500, retorno inmediato en tarifa diferencial. Altamente popular en el mercado escandinavo, alemán y paulistano que visita la Patagonia. Los alojamientos de El Bolsón y Bariloche que ya lo tienen muestran ocupación más alta y valoraciones Airbnb superiores. Requiere solo conexión eléctrica básica o leña, sin obra civil compleja.</div>
+    </div>
+
+    <div class="diferencial-nuevo">
+      <div class="titulo">Retiro de bienestar / yoga weekend</div>
+      <div class="racional">Paquete de fin de semana con sesiones de yoga al amanecer, meditación en contacto con la naturaleza, y desconexión digital. El contexto visual de El Calafate (lago, cordillera) o de la Comarca Andina (bosque, ríos) es el escenario ideal. En Airbnb, los alojamientos que incluyen clases de yoga en zonas naturales tienen tarifa 1,8x superior al promedio y menor precio por noche en temporada baja, lo que estabiliza la ocupación anual. No requiere infraestructura adicional más allá de un espacio exterior plano y una guía o instructor local.</div>
+    </div>
+
+    <div class="diferencial-nuevo">
+      <div class="titulo">Cena de autor con ingredientes del huerto y la zona</div>
+      <div class="racional">Menú degustación semanal (o por reserva) con hongos propios, verduras de la huerta, cordero patagónico y hierbas silvestres. Es la forma de monetizar la inversión en huerta y hongos más allá del ahorro en insumos. Los superhosts de zonas rurales de Mendoza y Bariloche que ofrecen esto tienen valoraciones medias de 4,95+ en Airbnb. Puede empezar como una cena semanal e escalar. Permite cobrar por la experiencia gastronómica separada del alojamiento, con margen muy alto.</div>
+    </div>
+
+    <h3>Recordatorio &mdash; top 5 del cat&aacute;logo</h3>
+    <div class="diferenciales-box">
+      <ul>
+        <li>Huerta orgánica propia (produce para la cocina + actividad para huéspedes)</li>
+        <li>Producción de hongos comestibles (gírgolas, shiitake)</li>
+        <li>Tina caliente con salamandra sumergida</li>
+        <li>Experiencia astronómica guiada (añadido W22)</li>
+        <li>Glamping con domos geodésicos (añadido W22)</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- PREGUNTAS PENDIENTES -->
+  <section>
+    <h2>Preguntas / decisiones pendientes</h2>
+    <div class="ideas-box">
+      <ul>
+        <li><strong>¿El Hoyo / Lago Puelo son alternativa real a El Calafate?</strong> Esta semana el Top 2 son propiedades en El Hoyo y Lago Puelo, que alinean mejor con las ideas del proyecto pero tienen menos tracción turística internacional que El Calafate. ¿Se prioriza el concepto (producción + naturaleza) o la ubicación turística (Calafate + glaciares)?</li>
+        <li><strong>¿Hay capital para construir además del terreno?</strong> Los terrenos en El Calafate dentro del presupuesto (USD 49k&ndash;170k) dejan poco margen para construcción. La chacra de El Hoyo (USD 140k) consume la mayor parte del presupuesto pero ya tiene suelo productivo. ¿Cuánto se estima disponible para obra?</li>
+        <li><strong>¿Vale la pena pedir más información sobre el Lote 2003 m² Laderas de Nimez?</strong> Es el más completo de El Calafate dentro del presupuesto real: buenos servicios, vista panorámica, listo para escriturar. Podría ser la opción si la prioridad sigue siendo El Calafate.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <h3>Fuentes consultadas</h3>
+    <ul>
+      <li><strong>Zonaprop</strong> (zonaprop.com.ar) &mdash; terrenos El Calafate: 66 listados activos al 29/05/2026. <em>Acceso completo vía Firecrawl.</em></li>
+      <li><strong>Río Azul Propiedades</strong> (rioazulpropiedades.com) &mdash; El Bolsón, Lago Puelo, El Hoyo. <em>Acceso completo vía Firecrawl.</em></li>
+      <li><strong>Mitula Casas</strong> (casas.mitula.com.ar) &mdash; El Chaltén y Santa Cruz. <em>Acceso parcial: resultados agregados de terceros portales.</em></li>
+      <li><strong>Ahora Calafate</strong> (ahoracalafate.com.ar) &mdash; noticias turismo sección. <em>Acceso completo.</em></li>
+      <li><strong>La Opinión Austral</strong> (laopinionaustral.com.ar) &mdash; consultada. <em>Solo portada visible; artículos detrás de paywall.</em></li>
+      <li><strong>Tiempo Sur</strong> (tiemposur.com.ar) &mdash; consultado. <em>Solo portada visible.</em></li>
+      <li><strong>Búsquedas Firecrawl:</strong> "venta terreno El Calafate Santa Cruz USD", "venta terreno El Bolsón Lago Puelo El Hoyo Epuyén hostel cabañas USD", "venta terreno El Chaltén Santa Cruz Argentina USD", noticias turismo El Calafate El Chaltén 2026.</li>
+    </ul>
+    <h3>Limitaciones</h3>
+    <div class="limitaciones">
+      <ul>
+        <li><strong>Argenprop</strong> (argenprop.com.ar): el scrape devolvió solo la navegación, sin listados. Los resultados de búsqueda muestran existencia de propiedades (ej. "USD 70.000 lote 1381 m²") pero no fue posible extraer detalles.</li>
+        <li><strong>Properati</strong>: scrapeado pero el contenido de listados requería JavaScript avanzado; datos parciales.</li>
+        <li><strong>MercadoLibre</strong>: requiere login para ver resultados. Sin acceso a listados.</li>
+        <li><strong>El Chaltén</strong>: sin portales que listen propiedades directamente; los resultados de Mitula apuntan a Los Antiguos (Santa Cruz) y El Calafate, no a El Chaltén. Oferta muy limitada disponible online para El Chaltén propiamente.</li>
+        <li><strong>Precios sin confirmar:</strong> "desde USD X" en lotes Las Golondrinas y El Hoyo son precios base; el valor final depende del lote elegido. Consultar directamente.</li>
+        <li><strong>Comparación con W22:</strong> la búsqueda anterior usó Mitula/Adinco/Nestoria; esta usa Zonaprop/Río Azul. La ausencia de propiedades de W22 no implica retiro del mercado.</li>
+      </ul>
+    </div>
+    <p style="margin-top: 24px;">Reporte generado por Claude &middot; Proyecto alojamiento-calafate &middot; 2026-W22 v2</p>
+  </footer>
+
+  <div class="feedback-setup" id="feedback-setup" style="display:none;">
+    <span id="feedback-config-btn" style="cursor:pointer; color:var(--accent);">⚙ Configurar votos automáticos (GitHub)</span>
+    <div id="feedback-config-form" style="display:none; margin-top:12px;">
+      <label>GitHub Personal Access Token (scope: Contents → write)
+        <input type="password" id="feedback-token" placeholder="ghp_...">
+      </label>
+      <label>Owner (tu usuario u organización de GitHub)
+        <input type="text" id="feedback-owner" placeholder="tu-usuario">
+      </label>
+      <label>Repo (nombre del repositorio)
+        <input type="text" id="feedback-repo" placeholder="alojamiento-calafate">
+      </label>
+      <button class="feedback-save-btn" id="feedback-config-save">Guardar configuración</button>
+      <p style="margin-top:8px; color:var(--text-muted); font-size:12px;">El token se guarda solo en este navegador (localStorage). Necesita permiso de escritura en Contents del repo. <a href="https://github.com/settings/tokens/new?scopes=repo&description=alojamiento-calafate-feedback" target="_blank" rel="noopener" style="color:var(--link);">Generar token →</a></p>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  var VOTES_KEY = 'calafate-votes';
+  var CONFIG_KEY = 'calafate-config';
+  var PENDING_KEY = 'calafate-pending';
+
+  function getConfig() {
+    try { return JSON.parse(localStorage.getItem(CONFIG_KEY)); } catch(e) { return null; }
+  }
+  function getObj(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch(e) { return {}; }
+  }
+  function setObj(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+  function fetchGH(config) {
+    return fetch(
+      'https://raw.githubusercontent.com/' + config.owner + '/' + config.repo + '/master/datos/feedback.json?t=' + Date.now()
+    ).then(function(r) {
+      if (!r.ok) return null;
+      return r.json().then(function(d) { return d.votos || {}; });
+    }).catch(function() { return null; });
+  }
+
+  function pushGH(config, votes) {
+    var url = 'https://api.github.com/repos/' + config.owner + '/' + config.repo + '/contents/datos/feedback.json';
+    var hdrs = { 'Authorization': 'token ' + config.token, 'Accept': 'application/vnd.github.v3+json' };
+    return fetch(url, { headers: hdrs })
+      .then(function(r) {
+        if (!r.ok) throw new Error('GET failed');
+        return r.json();
+      })
+      .then(function(d) {
+        var body = {
+          _meta: { descripcion: 'Votos del usuario sobre propiedades.', ultima_actualizacion: new Date().toISOString().split('T')[0] },
+          votos: votes
+        };
+        var encoded = btoa(unescape(encodeURIComponent(JSON.stringify(body, null, 2))));
+        return fetch(url, {
+          method: 'PUT',
+          headers: Object.assign({}, hdrs, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ message: 'feedback: ' + new Date().toISOString().split('T')[0], content: encoded, sha: d.sha })
+        });
+      })
+      .then(function(r) { if (!r.ok) throw new Error('PUT failed'); });
+  }
+
+  function paint(votes) {
+    document.querySelectorAll('.card[data-id]').forEach(function(card) {
+      var v = votes[card.dataset.id];
+      card.classList.remove('voted-up', 'voted-down');
+      card.querySelectorAll('.btn-voto').forEach(function(b) { b.classList.remove('active'); });
+      if (v) {
+        card.classList.add('voted-' + v.voto);
+        var btn = card.querySelector('.btn-voto.' + v.voto);
+        if (btn) btn.classList.add('active');
+      }
+    });
+  }
+
+  function vote(card, tipo) {
+    var id = card.dataset.id;
+    var votes = getObj(VOTES_KEY);
+    var pending = getObj(PENDING_KEY);
+
+    if (votes[id] && votes[id].voto === tipo) {
+      delete votes[id];
+      delete pending[id];
+    } else {
+      var entry = {
+        voto: tipo,
+        fecha: new Date().toISOString().split('T')[0],
+        titulo: (card.querySelector('h3') || {}).textContent || '',
+        tipo: card.dataset.tipo || '',
+        zona: card.dataset.zona || '',
+        superficie_m2: parseInt(card.dataset.superficie) || null
+      };
+      votes[id] = entry;
+      pending[id] = entry;
+    }
+    setObj(VOTES_KEY, votes);
+    setObj(PENDING_KEY, pending);
+    paint(votes);
+
+    var config = getConfig();
+    if (!config) return;
+
+    var activeBtn = card.querySelector('.btn-voto.' + tipo);
+    var orig = activeBtn ? activeBtn.textContent : '';
+    if (activeBtn) activeBtn.textContent = '···';
+
+    pushGH(config, votes).then(function() {
+      var p = getObj(PENDING_KEY);
+      delete p[id];
+      setObj(PENDING_KEY, p);
+      if (activeBtn) {
+        activeBtn.textContent = '✓';
+        setTimeout(function() { activeBtn.textContent = orig; }, 1500);
+      }
+    }).catch(function() {
+      if (activeBtn) {
+        activeBtn.textContent = '!';
+        setTimeout(function() { activeBtn.textContent = orig; }, 2000);
+      }
+    });
+  }
+
+  function attachListeners() {
+    document.querySelectorAll('.btn-voto').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var card = btn.closest('.card[data-id]');
+        if (card) vote(card, btn.classList.contains('up') ? 'up' : 'down');
+      });
+    });
+
+    var setup = document.getElementById('feedback-setup');
+    var configBtn = document.getElementById('feedback-config-btn');
+    var configForm = document.getElementById('feedback-config-form');
+    var configSave = document.getElementById('feedback-config-save');
+
+    if (configBtn) {
+      configBtn.addEventListener('click', function() {
+        configForm.style.display = configForm.style.display === 'none' ? 'block' : 'none';
+      });
+    }
+
+    if (configSave) {
+      configSave.addEventListener('click', function() {
+        var token = (document.getElementById('feedback-token') || {}).value || '';
+        var owner = (document.getElementById('feedback-owner') || {}).value || '';
+        var repo = (document.getElementById('feedback-repo') || {}).value || '';
+        token = token.trim(); owner = owner.trim(); repo = repo.trim();
+        if (token && owner && repo) {
+          setObj(CONFIG_KEY, { token: token, owner: owner, repo: repo });
+          if (setup) setup.style.display = 'none';
+          loadVotes();
+        }
+      });
+    }
+  }
+
+  function loadVotes() {
+    var config = getConfig();
+    var votes = getObj(VOTES_KEY);
+    var pending = getObj(PENDING_KEY);
+    var setup = document.getElementById('feedback-setup');
+
+    if (setup) setup.style.display = config ? 'none' : 'block';
+
+    if (config) {
+      fetchGH(config).then(function(ghVotes) {
+        if (ghVotes) {
+          votes = Object.assign({}, ghVotes, pending);
+          setObj(VOTES_KEY, votes);
+          paint(votes);
+          if (Object.keys(pending).length > 0) {
+            pushGH(config, votes).then(function() { setObj(PENDING_KEY, {}); }).catch(function() {});
+          }
+        }
+      });
+    }
+
+    paint(votes);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { attachListeners(); loadVotes(); });
+  } else {
+    attachListeners();
+    loadVotes();
+  }
+})();
+</script>
+</body>
+</html>

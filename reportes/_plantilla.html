@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporte semanal — alojamiento-calafate — {{SEMANA}}</title>
+<style>
+  :root {
+    --bg: #1a1d23;
+    --bg-card: #242830;
+    --bg-card-hover: #2d3239;
+    --border: #353b45;
+    --text: #e4e6eb;
+    --text-muted: #9ba1ac;
+    --accent: #4ea8de;
+    --accent-soft: #2c4a63;
+    --good: #5dbb63;
+    --warn: #e5a93b;
+    --bad: #d96565;
+    --link: #79c0ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding: 0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 32px; }
+  header h1 { margin: 0 0 4px; font-size: 28px; font-weight: 600; }
+  header .meta { color: var(--text-muted); font-size: 14px; }
+  h2 {
+    margin: 48px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 22px;
+    font-weight: 600;
+  }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .resumen-ejecutivo ul { padding-left: 20px; }
+  .resumen-ejecutivo li { margin: 6px 0; }
+  .grid-propiedades {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left-width: 3px;
+    border-radius: 8px;
+    padding: 16px;
+    transition: background 0.15s;
+  }
+  .card:hover { background: var(--bg-card-hover); }
+  .card .rank {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .card h3 { margin: 4px 0 6px; font-size: 16px; }
+  .card .precio { font-size: 20px; font-weight: 600; color: var(--good); margin: 8px 0 4px; }
+  .card .precio-detalle { color: var(--text-muted); font-size: 13px; }
+  .card .zona { color: var(--text-muted); font-size: 13px; margin-bottom: 10px; }
+  .card .scores {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 10px 0;
+    font-size: 12px;
+  }
+  .card .score {
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .card .pros-contras {
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .card .pros-contras strong { color: var(--text-muted); }
+  .card ul { margin: 4px 0; padding-left: 18px; }
+  .card .alineacion {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 13px;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .cambios-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .cambios-col {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .cambios-col h3 { margin-top: 0; }
+  .cambios-col.nuevas h3 { color: var(--good); }
+  .cambios-col.bajas h3 { color: var(--accent); }
+  .cambios-col.retiradas h3 { color: var(--bad); }
+  .cambios-col ul { padding-left: 18px; }
+  .cambios-col li { font-size: 13px; margin: 6px 0; }
+  .noticias-list { list-style: none; padding: 0; }
+  .noticia {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .noticia .titulo { font-weight: 600; margin-bottom: 4px; }
+  .noticia .meta { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .noticia .resumen { font-size: 14px; }
+  .ideas-box, .diferenciales-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+  }
+  .diferencial-nuevo {
+    background: var(--bg-card);
+    border-left: 3px solid var(--good);
+    padding: 12px 16px;
+    margin: 10px 0;
+    border-radius: 0 8px 8px 0;
+  }
+  .diferencial-nuevo .titulo { font-weight: 600; margin-bottom: 4px; }
+  .diferencial-nuevo .racional { font-size: 13px; color: var(--text-muted); }
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  footer h3 { color: var(--text); }
+  .limitaciones { background: rgba(229, 169, 59, 0.08); border-left: 3px solid var(--warn); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  @media (max-width: 720px) {
+    .cambios-grid { grid-template-columns: 1fr; }
+  }
+  /* FEEDBACK */
+  .feedback-bar { display: flex; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .btn-voto { flex: 1; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; transition: all 0.15s; }
+  .btn-voto:hover { border-color: var(--text-muted); color: var(--text); }
+  .btn-voto.up.active { background: rgba(93,187,99,0.15); border-color: var(--good); color: var(--good); }
+  .btn-voto.down.active { background: rgba(217,101,101,0.15); border-color: var(--bad); color: var(--bad); }
+  .card { border-left-width: 3px; }
+  .card.voted-up { border-left-color: var(--good); }
+  .card.voted-down { border-left-color: var(--bad); }
+  .feedback-setup { margin-top: 32px; padding: 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; color: var(--text-muted); }
+  .feedback-setup label { display: block; }
+  .feedback-setup input { width: 100%; margin: 4px 0 10px; padding: 6px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-size: 13px; }
+  .feedback-setup .feedback-save-btn { padding: 6px 16px; border-radius: 4px; border: none; background: var(--accent); color: #fff; cursor: pointer; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Reporte semanal — alojamiento-calafate</h1>
+    <div class="meta">Semana {{SEMANA}} · Generado el {{FECHA_GENERACION}}</div>
+  </header>
+
+  <section class="resumen-ejecutivo">
+    <h2>Resumen ejecutivo</h2>
+    <ul>
+      <!-- Reemplazar: 3-5 bullets con los highlights de la semana -->
+      <li>{{HIGHLIGHT_1}}</li>
+      <li>{{HIGHLIGHT_2}}</li>
+      <li>{{HIGHLIGHT_3}}</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Top 10 oportunidades</h2>
+    <div class="grid-propiedades">
+      <!-- Repetir bloque .card para cada propiedad del top 10 -->
+      <article class="card" data-id="{{PROP_ID}}" data-tipo="{{TIPO}}" data-zona="{{ZONA_SIMPLE}}" data-superficie="{{SUPERFICIE_M2}}">
+        <span class="rank">#1</span>
+        <h3>{{TITULO_PROPIEDAD}}</h3>
+        <div class="precio">USD {{PRECIO}}</div>
+        <div class="precio-detalle">{{M2}} m² · USD {{PRECIO_M2}}/m²</div>
+        <div class="zona">{{ZONA}}</div>
+        <div class="scores">
+          <span class="score">Precio: {{S1}}/10</span>
+          <span class="score">Ubicación: {{S2}}/10</span>
+          <span class="score">Naturaleza: {{S3}}/10</span>
+          <span class="score">Aptitud: {{S4}}/10</span>
+          <span class="score">Ideas: {{S5}}/10</span>
+        </div>
+        <div class="pros-contras">
+          <strong>Pros:</strong>
+          <ul>
+            <li>{{PRO_1}}</li>
+            <li>{{PRO_2}}</li>
+          </ul>
+          <strong>Contras:</strong>
+          <ul>
+            <li>{{CONTRA_1}}</li>
+            <li>{{CONTRA_2}}</li>
+          </ul>
+        </div>
+        <div class="alineacion">{{ALINEACION_IDEAS}}</div>
+        <div class="feedback-bar">
+          <button class="btn-voto up">👍 Me interesa</button>
+          <button class="btn-voto down">👎 Descartar</button>
+        </div>
+        <p><a href="{{URL_PROPIEDAD}}" target="_blank" rel="noopener">Ver anuncio →</a></p>
+      </article>
+      <!-- fin card -->
+    </div>
+  </section>
+
+  <section>
+    <h2>Cambios desde el último reporte</h2>
+    <div class="cambios-grid">
+      <div class="cambios-col nuevas">
+        <h3>Nuevas publicaciones</h3>
+        <ul>
+          <li>{{NUEVA_1}}</li>
+        </ul>
+      </div>
+      <div class="cambios-col bajas">
+        <h3>Bajas de precio (&gt;5%)</h3>
+        <ul>
+          <li>{{BAJA_1}}</li>
+        </ul>
+      </div>
+      <div class="cambios-col retiradas">
+        <h3>Retiradas</h3>
+        <ul>
+          <li>{{RETIRADA_1}}</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Noticias relevantes</h2>
+    <ul class="noticias-list">
+      <li class="noticia">
+        <div class="titulo">{{NOTICIA_TITULO}}</div>
+        <div class="meta">{{NOTICIA_FECHA}} · {{NOTICIA_FUENTE}}</div>
+        <div class="resumen">{{NOTICIA_RESUMEN}}</div>
+        <p><a href="{{NOTICIA_URL}}" target="_blank" rel="noopener">Leer →</a></p>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Tus ideas activas</h2>
+    <div class="ideas-box">
+      <ul>
+        <li>{{IDEA_1}}</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Diferenciales sugeridos esta semana</h2>
+    <div class="diferencial-nuevo">
+      <div class="titulo">{{DIF_TITULO}}</div>
+      <div class="racional">{{DIF_RACIONAL}}</div>
+    </div>
+    <h3>Recordatorio — top 5 del catálogo</h3>
+    <div class="diferenciales-box">
+      <ul>
+        <li>{{DIF_CATALOGO_1}}</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <h3>Fuentes consultadas</h3>
+    <ul>
+      <li>{{FUENTE_1}}</li>
+    </ul>
+    <h3>Limitaciones</h3>
+    <div class="limitaciones">
+      {{LIMITACIONES}}
+    </div>
+    <p style="margin-top: 24px;">Reporte generado por Claude · Proyecto alojamiento-calafate</p>
+  </footer>
+
+  <div class="feedback-setup" id="feedback-setup" style="display:none;">
+    <span id="feedback-config-btn" style="cursor:pointer; color:var(--accent);">⚙ Configurar votos automáticos (GitHub)</span>
+    <div id="feedback-config-form" style="display:none; margin-top:12px;">
+      <label>GitHub Personal Access Token (scope: Contents → write)
+        <input type="password" id="feedback-token" placeholder="ghp_...">
+      </label>
+      <label>Owner (tu usuario u organización de GitHub)
+        <input type="text" id="feedback-owner" placeholder="tu-usuario">
+      </label>
+      <label>Repo (nombre del repositorio)
+        <input type="text" id="feedback-repo" placeholder="alojamiento-calafate">
+      </label>
+      <button class="feedback-save-btn" id="feedback-config-save">Guardar configuración</button>
+      <p style="margin-top:8px; color:var(--text-muted); font-size:12px;">El token se guarda solo en este navegador (localStorage). Necesita permiso de escritura en Contents del repo.</p>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  var VOTES_KEY = 'calafate-votes';
+  var CONFIG_KEY = 'calafate-config';
+  var PENDING_KEY = 'calafate-pending';
+
+  function getConfig() {
+    try { return JSON.parse(localStorage.getItem(CONFIG_KEY)); } catch(e) { return null; }
+  }
+  function getObj(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch(e) { return {}; }
+  }
+  function setObj(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+  function fetchGH(config) {
+    return fetch(
+      'https://raw.githubusercontent.com/' + config.owner + '/' + config.repo + '/master/datos/feedback.json?t=' + Date.now()
+    ).then(function(r) {
+      if (!r.ok) return null;
+      return r.json().then(function(d) { return d.votos || {}; });
+    }).catch(function() { return null; });
+  }
+
+  function pushGH(config, votes) {
+    var url = 'https://api.github.com/repos/' + config.owner + '/' + config.repo + '/contents/datos/feedback.json';
+    var hdrs = { 'Authorization': 'token ' + config.token, 'Accept': 'application/vnd.github.v3+json' };
+    return fetch(url, { headers: hdrs })
+      .then(function(r) {
+        if (!r.ok) throw new Error('GET failed');
+        return r.json();
+      })
+      .then(function(d) {
+        var body = {
+          _meta: { descripcion: 'Votos del usuario sobre propiedades.', ultima_actualizacion: new Date().toISOString().split('T')[0] },
+          votos: votes
+        };
+        var encoded = btoa(unescape(encodeURIComponent(JSON.stringify(body, null, 2))));
+        return fetch(url, {
+          method: 'PUT',
+          headers: Object.assign({}, hdrs, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ message: 'feedback: ' + new Date().toISOString().split('T')[0], content: encoded, sha: d.sha })
+        });
+      })
+      .then(function(r) { if (!r.ok) throw new Error('PUT failed'); });
+  }
+
+  function paint(votes) {
+    document.querySelectorAll('.card[data-id]').forEach(function(card) {
+      var v = votes[card.dataset.id];
+      card.classList.remove('voted-up', 'voted-down');
+      card.querySelectorAll('.btn-voto').forEach(function(b) { b.classList.remove('active'); });
+      if (v) {
+        card.classList.add('voted-' + v.voto);
+        var btn = card.querySelector('.btn-voto.' + v.voto);
+        if (btn) btn.classList.add('active');
+      }
+    });
+  }
+
+  function vote(card, tipo) {
+    var id = card.dataset.id;
+    var votes = getObj(VOTES_KEY);
+    var pending = getObj(PENDING_KEY);
+
+    if (votes[id] && votes[id].voto === tipo) {
+      delete votes[id];
+      delete pending[id];
+    } else {
+      var entry = {
+        voto: tipo,
+        fecha: new Date().toISOString().split('T')[0],
+        titulo: (card.querySelector('h3') || {}).textContent || '',
+        tipo: card.dataset.tipo || '',
+        zona: card.dataset.zona || '',
+        superficie_m2: parseInt(card.dataset.superficie) || null
+      };
+      votes[id] = entry;
+      pending[id] = entry;
+    }
+    setObj(VOTES_KEY, votes);
+    setObj(PENDING_KEY, pending);
+    paint(votes);
+
+    var config = getConfig();
+    if (!config) return;
+
+    var activeBtn = card.querySelector('.btn-voto.' + tipo);
+    var orig = activeBtn ? activeBtn.textContent : '';
+    if (activeBtn) activeBtn.textContent = '···';
+
+    pushGH(config, votes).then(function() {
+      var p = getObj(PENDING_KEY);
+      delete p[id];
+      setObj(PENDING_KEY, p);
+      if (activeBtn) {
+        activeBtn.textContent = '✓';
+        setTimeout(function() { activeBtn.textContent = orig; }, 1500);
+      }
+    }).catch(function() {
+      if (activeBtn) {
+        activeBtn.textContent = '!';
+        setTimeout(function() { activeBtn.textContent = orig; }, 2000);
+      }
+    });
+  }
+
+  function attachListeners() {
+    document.querySelectorAll('.btn-voto').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var card = btn.closest('.card[data-id]');
+        if (card) vote(card, btn.classList.contains('up') ? 'up' : 'down');
+      });
+    });
+
+    var setup = document.getElementById('feedback-setup');
+    var configBtn = document.getElementById('feedback-config-btn');
+    var configForm = document.getElementById('feedback-config-form');
+    var configSave = document.getElementById('feedback-config-save');
+
+    if (configBtn) {
+      configBtn.addEventListener('click', function() {
+        configForm.style.display = configForm.style.display === 'none' ? 'block' : 'none';
+      });
+    }
+
+    if (configSave) {
+      configSave.addEventListener('click', function() {
+        var token = (document.getElementById('feedback-token') || {}).value || '';
+        var owner = (document.getElementById('feedback-owner') || {}).value || '';
+        var repo = (document.getElementById('feedback-repo') || {}).value || '';
+        token = token.trim(); owner = owner.trim(); repo = repo.trim();
+        if (token && owner && repo) {
+          setObj(CONFIG_KEY, { token: token, owner: owner, repo: repo });
+          if (setup) setup.style.display = 'none';
+          loadVotes();
+        }
+      });
+    }
+  }
+
+  function loadVotes() {
+    var config = getConfig();
+    var votes = getObj(VOTES_KEY);
+    var pending = getObj(PENDING_KEY);
+    var setup = document.getElementById('feedback-setup');
+
+    if (setup) setup.style.display = config ? 'none' : 'block';
+
+    if (config) {
+      fetchGH(config).then(function(ghVotes) {
+        if (ghVotes) {
+          votes = Object.assign({}, ghVotes, pending);
+          setObj(VOTES_KEY, votes);
+          paint(votes);
+          if (Object.keys(pending).length > 0) {
+            pushGH(config, votes).then(function() { setObj(PENDING_KEY, {}); }).catch(function() {});
+          }
+        }
+      });
+    }
+
+    paint(votes);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { attachListeners(); loadVotes(); });
+  } else {
+    attachListeners();
+    loadVotes();
+  }
+})();
+</script>
+</body>
+</html>

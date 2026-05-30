@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c ' *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\nicol\\\\Desktop\\\\alojamiento-calafate\" -Directory)",
+      "Bash(Select-Object Name)",
+      "Bash(grep -v \"^--$\")",
+      "Bash(python -m html.parser reportes/2026-W22-reporte.html)",
+      "Bash(Get-Content \"C:\\\\Users\\\\nicol\\\\Desktop\\\\alojamiento-calafate\\\\datos\\\\feedback.json\")",
+      "Bash(python -m json.tool)"
+    ]
+  }
+}
